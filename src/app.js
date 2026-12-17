@@ -14,6 +14,17 @@ function fail(e){console.error(e);toast(e.message||String(e))}
 window.onunhandledrejection=e=>fail(e.reason)
 window.onerror=(msg,url,line,col,error)=>fail(error||msg)
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
+const modes=document.createElement('div')
+modes.id='modes'
+modes.setAttribute('role','group')
+modes.setAttribute('aria-label','Режим редактора')
+modes.innerHTML=btn('mode:media','Folder','Медиа',true)+btn('mode:timeline','Film','Монтаж',true)+btn('mode:clip','SlidersHorizontal','Клип',true)
+$('footer').after(modes)
+function showMode(name){
+  document.body.dataset.mode=name
+  for(const button of modes.children)button.setAttribute('aria-pressed',button.dataset.do==='mode:'+name)
+  if(name==='timeline')drawTracks(p,c,t)
+}
 function snapshot(){return {p:structuredClone(p),selected:c?.id}}
 function remember(){
   pause();undo.push(snapshot());if(undo.length>80)undo.shift();redo=[]
@@ -96,7 +107,7 @@ async function open(data){
     for(const f of data.p.fonts)await loadFont(f)
     p=data.p;t=data.t||0;c=p.clips.find(x=>x.id===data.selected)||p.clips[0]
     for(const [k,item] of cache)if(!p.assets.some(a=>a.id===k)){item.input?.dispose();item.image?.close();cache.delete(k)}
-    undo=[];redo=[];tab='';clipboard=null;modal.close();library('shelf','Media',p);update();await save();await set('last',p.id)
+    undo=[];redo=[];tab='';clipboard=null;modal.close();showMode(p.clips.length?'timeline':'media');library('shelf','Media',p);update();await save();await set('last',p.id)
   }finally{busy=false}
 }
 function dialog(name,html){
@@ -114,7 +125,7 @@ function add(a,time,lane){
   lane=lane||((overlay||sound?tracks[0]:tracks.at(-1)).id)
   if(!tracks.some(l=>l.id===lane))throw Error('Choose a '+kind+' track.')
   remember();c=clip(a,lane,time);if(sound)c.kind='audio';if(overlay)c.scale=35
-  p.clips.push(c);t=time;tab='';refresh()
+  p.clips.push(c);t=time;tab='';showMode('timeline');refresh()
 }
 function settings(){
   dialog('Project settings','<form><label>Project name<input required value="'+esc(p.name)+'"></label><label>Aspect ratio<select>'+['16:9','9:16','1:1','4:3','21:9','Custom'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><div class="pair">'+[p.w,p.h].map((n,i)=>'<label>'+(i?'Height':'Width')+'<input required type="number" min="1" max="16384" value="'+n+'"></label>').join('')+'</div><p>Space: play / pause · ← →: frame step · S: split · Delete: remove · Ctrl / ⌘ + X, C, V, D: cut, copy, paste, duplicate · Ctrl / ⌘ + Z: undo</p><button class="primary wide">Apply</button></form>')
@@ -138,23 +149,31 @@ async function action(raw){
     case 'save':await save();return toast('Saved in this browser')
     case 'projects':{
       const data=await Promise.all((await keys()).filter(k=>String(k).startsWith('project:')).map(k=>get(k)))
-      return dialog('Projects',button('new','＋ New project')+data.map(x=>button('open:'+x.p.id,x.p.name)).join(''))
+      return dialog('Projects',button('new','＋ Создать видео')+button('demo','Демопроект Highlands')+data.map(x=>button('open:'+x.p.id,x.p.name)).join(''))
+    }
+    case 'demo':{
+      await save();busy=true
+      try{await open({p:await demo(addFile),t:2.4})}finally{busy=false}
+      return
     }
     case 'new':await save();return open({p:project('Untitled')})
     case 'open':await save();return open(await get('project:'+v))
     case 'close':return modal.close()
     case 'settings':case 'ratio':return settings()
     case 'export':pause();return openExport(p)
-    case 'edit':$('main').classList.add('editing');return
-    case 'shelf':$('main').classList.remove('editing');return library(act,v,p)
+    case 'mode':return showMode(v)
+    case 'shelf':return library(act,v,p)
     case 'sort':return library(act,v,p)
     case 'tab':tab=v;return inspect()
     case 'import':return $('#files').click()
     case 'asset':return assetDialog(a)
     case 'add':modal.close();return add(a,t)
     case 'rename':{const n=prompt('Asset name',a.name);if(!n)return;remember();a.name=n;modal.close();return refresh()}
-    case 'remove':if(p.clips.some(x=>x.asset===v))return alert('Remove this asset’s timeline clips first.');remember();p.assets.splice(p.assets.indexOf(a),1);modal.close();return refresh()
-    case 'title':remember();c=title(p,t,v);p.clips.push(c);tab='Text';return refresh()
+    case 'remove':
+      if(p.clips.some(x=>x.asset===v))return alert('Remove this asset’s timeline clips first.')
+      return dialog('Убрать из медиатеки?',button('close','Отмена')+button('confirmRemove:'+v,'Убрать файл'))
+    case 'confirmRemove':remember();p.assets.splice(p.assets.indexOf(a),1);modal.close();return refresh()
+    case 'title':remember();c=title(p,t,v);p.clips.push(c);tab='Text';showMode('clip');return refresh()
     case 'newtrack':return dialog('Add track',button('lane:video','Video / overlay')+button('lane:audio','Audio'))
     case 'lane':{
       remember();const n=p.tracks.filter(x=>x.kind===v).length+1
@@ -174,8 +193,15 @@ async function action(raw){
   if(!c)return toast('Select a clip first.')
   const local=clamp(t-c.start,0,c.duration)
   switch(act){
-    case 'copy':case 'cut':clipboard=structuredClone(c);if(act==='copy')return toast('Clip copied')
-    case 'delete':remember();p.clips.splice(p.clips.indexOf(c),1);c=null;break
+    case 'delete':return dialog('Удалить клип?', '<p>Исходный файл останется в медиатеке.</p>'+button('close','Отмена')+button('confirmDelete:'+c.id,'Удалить клип'))
+    case 'copy':case 'cut':case 'confirmDelete':
+      if(act==='confirmDelete'){
+        if(v!==c.id)return
+        modal.close()
+      }else{
+        clipboard=structuredClone(c);if(act==='copy')return toast('Clip copied')
+      }
+      remember();p.clips.splice(p.clips.indexOf(c),1);c=null;break
     case 'duplicate':remember();c={...structuredClone(c),id:id(),start:end(c)};p.clips.push(c);t=c.start;break
     case 'split':{const pair=split(c,t);remember();p.clips.splice(p.clips.indexOf(c),1,...pair);c=pair[1];break}
     case 'transition':{
@@ -192,7 +218,7 @@ async function action(raw){
     case 'delkey':remember();c.keys.splice(v,1);break
     case 'reset':remember();Object.assign(c,{scale:100,x:0,y:0,rotation:0,keys:[],opacity:100,flipX:false,flipY:false});break
     case 'resetColor':remember();colors.forEach(k=>delete c[k]);break
-    case 'fx':if(c.kind==='audio')return toast('Select a visual clip.');remember();c.effects.push({type:effects[v],amount:50});tab='Effects';break
+    case 'fx':if(c.kind==='audio')return toast('Select a visual clip.');remember();c.effects.push({type:effects[v],amount:50});tab='Effects';showMode('clip');break
     case 'removefx':remember();c.effects.splice(+v,1);break
     case 'font':return $('#font').click()
     default:return
@@ -245,7 +271,7 @@ bindTracks(()=>({p,c,t}),select,seek,remember,refresh,preview)
 async function boot(){
   try{
     const previous=await get('project:'+await get('last'))
-    await open(previous||{p:await demo(addFile),t:2.4})
+    await open(previous||{p:project('Untitled')})
   }catch(err){fail(err);await open({p:project('Untitled')})}
 }
 boot()
