@@ -47,13 +47,20 @@ function outline(pixels,w,h,x,y){
     left=Math.min(left,u);right=Math.max(right,u);top=Math.min(top,v);bottom=Math.max(bottom,v)
   }
   const cx=(left+right)/2,cy=(top+bottom)/2,rx=(right-left+1)/2,ry=(bottom-top+1)/2
-  const bins=Array(12).fill(null)
+  const bins=Array(24).fill(null)
   for(const i of pixels){
     const u=i%w,v=Math.floor(i/w),dx=(u-cx)/rx,dy=(v-cy)/ry
-    const index=Math.round(Math.atan2(dy,dx)*6/Math.PI+12)%12,r=dx*dx+dy*dy
+    const angle=Math.atan2(dy,dx)*12/Math.PI,index=Math.round(angle+24)%24
+    const r=(dx*dx+dy*dy)*(1-.65*(angle-Math.round(angle))**2)
     if(!bins[index]||bins[index].r<r)bins[index]={u,v,r}
   }
-  const points=bins.filter(Boolean).map(({u,v})=>({x:(u+.5)/w,y:(v+.5)/h,dx:0,dy:0}))
+  const points=[]
+  for(let i=0;i<24;i+=2){
+    const a=bins[i],m=bins[i+1],b=bins[(i+2)%24]
+    if(!a)continue
+    const dx=m&&b?(m.u-(a.u+b.u)/2)/w:0,dy=m&&b?(m.v-(a.v+b.v)/2)/h:0
+    points.push({x:(a.u+.5)/w,y:(a.v+.5)/h,dx,dy})
+  }
   if(points.length<6)return null
   return {points,pivot:x/w,neck:y/h}
 }
