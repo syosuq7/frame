@@ -1,14 +1,16 @@
 import {FilesetResolver,ImageSegmenter} from '@mediapipe/tasks-vision'
 
-let model
+let loading
+async function load(){
+  const files=await FilesetResolver.forVisionTasks('/vision')
+  return ImageSegmenter.createFromOptions(files,{
+    baseOptions:{modelAssetPath:'/vision/selfie.tflite'},
+    outputCategoryMask:true,outputConfidenceMasks:false
+  })
+}
 async function segment(canvas){
-  if(!model){
-    const files=await FilesetResolver.forVisionTasks('/vision')
-    model=await ImageSegmenter.createFromOptions(files,{
-      baseOptions:{modelAssetPath:'/vision/selfie.tflite'},
-      outputCategoryMask:true,outputConfidenceMasks:false
-    })
-  }
+  loading??=load().catch(err=>{loading=null;throw err})
+  const model=await loading
   const result=model.segment(canvas)
   try{return result.categoryMask.getAsUint8Array().slice()}
   finally{result.close()}
@@ -67,6 +69,7 @@ function outline(pixels,w,h,x,y){
 
 // Transparent character stickers often have no recognizable human face.
 function silhouette(data,w,h){
+  if(data[3]===255&&data[4*w-1]===255&&data[data.length-1]===255&&data[data.length-4*w+3]===255)return null
   const rows=[]
   for(let y=0;y<h;y++){
     const row=[]
