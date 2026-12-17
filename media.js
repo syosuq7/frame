@@ -79,11 +79,12 @@ export function mix(ctx,p,from,length,destination,when=0){
       if(!value)continue
       const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=frequency;f.gain.value=Number(value);tail.connect(f);tail=f
     }
+    const level=c.audioFadeOut?{...c,fadeOut:c.audioFadeOut}:c
     const gain=ctx.createGain();tail.connect(gain);gain.connect(destination)
-    gain.gain.setValueAtTime(c.volume/100*envelope(c,t),start)
-    const peak=c.duration*c.fadeIn/(c.fadeIn+c.fadeOut)
-    for(const time of [c.fadeIn,c.duration-c.fadeOut,peak,stop].filter(v=>v>t&&v<=stop).sort((a,b)=>a-b))
-      gain.gain.linearRampToValueAtTime(c.volume/100*envelope(c,time),start+time-t)
+    gain.gain.setValueAtTime(c.volume/100*envelope(level,t),start)
+    const peak=c.duration*c.fadeIn/(c.fadeIn+level.fadeOut)
+    for(const time of [c.fadeIn,c.duration-level.fadeOut,peak,stop].filter(v=>v>t&&v<=stop).sort((a,b)=>a-b))
+      gain.gain.linearRampToValueAtTime(c.volume/100*envelope(level,time),start+time-t)
     const offset=sourceTime(c,t)
     node.start(start,Math.max(0,c.reverse?buffer.duration-offset:offset));node.stop(start+stop-t)
   }
