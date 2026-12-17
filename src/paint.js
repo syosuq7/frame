@@ -1,3 +1,4 @@
+import {cutout} from './mask.js'
 import {cache} from './media.js'
 import {end,sourceTime,pose,envelope,tweenPulse} from './timeline.js'
 export const colors=['Brightness','Contrast','Saturation','Exposure','Temperature','Tint','Highlights','Shadows']
@@ -67,6 +68,12 @@ function tweenImage(g,image,x,y,dw,dh,s,fx,pulse){
   g.drawImage(image,x,y,dw,cut,-w/2,-h/2,w,cut*s)
   g.restore()
 }
+export async function sourceFrame(c,t){
+  const item=cache.get(c.asset)
+  if(!item?.sink)return item?.image
+  const stamp=Math.max(item.first,item.origin+Math.max(0,sourceTime(c,t)-(c.reverse?.00001:0)))
+  return (await item.sink.getCanvas(stamp))?.canvas
+}
 export async function paint(canvas,p,time){
   const {width:w,height:h}=canvas,frame=surface(w,h)
   let zoom=1
@@ -75,12 +82,9 @@ export async function paint(canvas,p,time){
     if(lane.hidden||lane.kind==='audio')continue
     for(const c of p.clips){
       if(c.lane!==lane.id||time<c.start||time>=end(c))continue
-      const t=time-c.start,item=cache.get(c.asset),a=pose(c,t)
-      let image=item?.image
-      if(item?.sink){
-        const stamp=Math.max(item.first,item.origin+Math.max(0,sourceTime(c,t)-(c.reverse?.00001:0)))
-        image=(await item.sink.getCanvas(stamp))?.canvas
-      }
+      const t=time-c.start,a=pose(c,t)
+      let image=await sourceFrame(c,t)
+      if(image&&c.mask)image=cutout(image,c.mask)
       const g=surface(w,h);g.save();g.translate(w*(.5+a.x/100),h*(.5+a.y/100));g.rotate(a.rotation*Math.PI/180)
       g.scale(a.scale/100*(c.flipX?-1:1),a.scale/100*(c.flipY?-1:1))
       if(c.kind==='text')title(g,c,t,w,h)
