@@ -36,6 +36,7 @@ export function inspector(p,c,tab,time,save,refresh,preview){
     const slider=(field,label,min,max)=>range('fx'+i+':'+field,label,min,max)
     const points=Array.from({length:401},(_,x)=>x+','+(39-36*tweenPulse(fx,x*.6/fx.bpm)).toFixed(2))
     return '<svg viewBox="0 0 400 42" width="100%" aria-label="Четыре удара"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="'+points.join(' ')+'"/></svg>'+
+      button('peak:'+i,'Показать пик движения','StepForward')+
       slider('bpm','Темп BPM',30,240)+slider('angle','Поворот °',-35,35)+slider('scale','Ширина %',75,160)+
       slider('skew','Скос °',-25,25)+slider('zoom','Зум %',0,35)+
       group('Move','Точка поворота',slider('neck','Шея Y %',0,100)+slider('pivot','Ось X %',0,100)+'<p>Для PNG без фона. Укажите высоту шеи от верхнего края и ось от левого. Для целой картинки поставьте поворот 0°.</p>',false)+
