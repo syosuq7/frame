@@ -30,15 +30,15 @@ export function openExport(p){
   if(!duration(p))throw Error('Add a clip before exporting.')
   project=p;fields.filename.value=p.name;update(true);dialog.showModal()
 }
-form.oninput=e=>update(e.target===fields.format)
+form.oninput=form.onchange=e=>update(e.target===fields.format)
 $('#close').onclick=()=>dialog.close()
 $('#cancel').onclick=()=>{cancelled=true;$('#progress p').textContent='Stopping…'}
-dialog.oncancel=e=>{if(!progress.hidden){e.preventDefault();cancelled=true}}
+dialog.oncancel=e=>{if(!progress.hidden){e.preventDefault();if(!$('#cancel').disabled)cancelled=true}}
 form.onsubmit=async e=>{
   e.preventDefault();cancelled=false
   const s=settings(),name=s.filename+'.'+s.format.toLowerCase(),length=duration(project)
   let output,writer,done=false
-  form.hidden=true;progress.hidden=false;$('progress').value=0;$('#progress p').textContent='Checking codecs…'
+  form.hidden=true;progress.hidden=false;$('#cancel').disabled=false;$('progress').value=0;$('#progress p').textContent='Checking codecs…'
   try{
     if(fields.destination.selectedIndex)writer=await (await showSaveFilePicker({suggestedName:name})).createWritable()
     else if(s.mb>400)throw Error('Large export: choose a file destination or lower the bitrate.')
@@ -66,7 +66,7 @@ form.onsubmit=async e=>{
       if(i%6===0)await new Promise(r=>setTimeout(r,0))
     }
     if(cancelled)return
-    await output.finalize();done=true
+    $('#cancel').disabled=true;await output.finalize();done=true
     if(writer){await writer.close();writer=null}
     else{
       const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([target.buffer],{type:output.format.mimeType}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
