@@ -242,6 +242,23 @@ async function action(raw){
       clearTimeout(notice);$('#toast').textContent=''
       tab='Effects';showMode('clip');$('#panel').scrollTop=0;break
     }
+    case 'autoPivot':{
+      pause();busy=true;toast('Ищу голову…')
+      try{
+        const image=await sourceFrame(c,Math.min(local,c.duration-.001))
+        if(!image)return toast('Не удалось открыть кадр')
+        const {findHead}=await import('./head.js')
+        const head=await findHead(image)
+        if(!head)return toast('Голова не найдена. Укажите точку поворота вручную.')
+        const pivot=(head.pivot*100-c.cropX)/(1-c.cropX/50)
+        const neck=(head.neck*100-c.cropY)/(1-c.cropY/50)
+        if(Math.min(pivot,neck)<0||Math.max(pivot,neck)>100)return toast('Голова за границей кадрирования')
+        remember();Object.assign(c.effects[v],{pivot:Math.round(pivot),neck:Math.round(neck)})
+        refresh();toast('Точка поворота настроена')
+      }catch(err){console.error(err);toast('Не удалось определить точку поворота')}
+      finally{busy=false}
+      return
+    }
     case 'peak':{
       const fx=c.effects[v],period=60/fx.bpm
       const first=(fx.attack-fx.phase)/100*period-(fx.elapsed||0)
