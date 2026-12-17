@@ -60,6 +60,7 @@ export function inspector(p,c,tab,time,save,refresh,preview){
     if(!text)html+=group('Crop','Crop',check('fill','Fill frame')+range('cropX','Sides %',0,49)+range('cropY','Top & base %',0,49),false)
     html+=group('Blend','Fades',fades,false)
   }
+  if(tab==='Video'&&!text&&!audio)html=button('mask',c.mask?'Изменить вырезку':'Векторная вырезка','PenTool')+html
   const expanded=new Set([...panel.querySelectorAll('details details[open] summary')].map(el=>el.textContent))
   panel.innerHTML=html
   for(const el of panel.querySelectorAll('details details'))el.open=expanded.has(el.querySelector('summary').textContent)
