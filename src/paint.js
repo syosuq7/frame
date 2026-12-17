@@ -1,4 +1,4 @@
-import {cutout} from './mask.js'
+import {cutout,clipMask} from './mask.js'
 import {cache} from './media.js'
 import {end,sourceTime,pose,envelope,tweenPulse} from './timeline.js'
 export const colors=['Brightness','Contrast','Saturation','Exposure','Temperature','Tint','Highlights','Shadows']
@@ -83,8 +83,7 @@ export async function paint(canvas,p,time){
     for(const c of p.clips){
       if(c.lane!==lane.id||time<c.start||time>=end(c))continue
       const t=time-c.start,a=pose(c,t)
-      let image=await sourceFrame(c,t)
-      if(image&&c.mask)image=cutout(image,c.mask)
+      const image=await sourceFrame(c,t)
       const g=surface(w,h);g.save();g.translate(w*(.5+a.x/100),h*(.5+a.y/100));g.rotate(a.rotation*Math.PI/180)
       g.scale(a.scale/100*(c.flipX?-1:1),a.scale/100*(c.flipY?-1:1))
       if(c.kind==='text')title(g,c,t,w,h)
@@ -95,8 +94,12 @@ export async function paint(canvas,p,time){
         if(fx){
           const pulse=tweenPulse(fx,t)
           zoom=Math.max(zoom,1+fx.zoom*pulse/100)
-          tweenImage(g,image,x,y,dw,dh,s,fx,pulse)
-        }else g.drawImage(image,x,y,dw,dh,-dw*s/2,-dh*s/2,dw*s,dh*s)
+          tweenImage(g,c.mask?cutout(image,c.mask):image,x,y,dw,dh,s,fx,pulse)
+        }else{
+          g.scale(s,s);g.translate(-iw/2,-ih/2)
+          if(c.mask)clipMask(g,c.mask,iw,ih)
+          g.drawImage(image,x,y,dw,dh,x,y,dw,dh)
+        }
       }
       g.restore()
       const stack=colors.filter(k=>c[k]).map(type=>({type,amount:c[type]})).concat(c.effects.filter(f=>f.type!=='Tweenslop'))
