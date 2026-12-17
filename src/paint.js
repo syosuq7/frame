@@ -49,13 +49,23 @@ function tweenImage(g,image,x,y,dw,dh,s,fx,pulse){
   if(!fx.angle||!pulse||!cut){
     g.drawImage(image,x,y,dw,dh,-w/2,-h/2,w,h);return
   }
-  g.save()
-  g.translate(pivot,neck);g.rotate(fx.angle*pulse*Math.PI/180);g.translate(-pivot,-neck)
-  // Keep a small overlap behind the torso when the head turns.
-  const overlap=Math.min(dh-cut,Math.abs(Math.tan(fx.angle*pulse*Math.PI/180))*dw)
-  g.drawImage(image,x,y,dw,cut+overlap,-w/2,-h/2,w,(cut+overlap)*s)
-  g.restore()
   if(cut<dh)g.drawImage(image,x,y+cut,dw,dh-cut,-w/2,neck,w,(dh-cut)*s)
+  g.save()
+  const rotate=()=>{
+    g.translate(pivot,neck);g.rotate(fx.angle*pulse*Math.PI/180);g.translate(-pivot,-neck)
+  }
+  // Extend only the last row of the neck, never a second copy of the shoulders.
+  if(cut<dh){
+    g.save()
+    g.beginPath();g.rect(-w,-h,2*w,h+neck+.5);g.clip()
+    rotate()
+    const row=Math.min(1,cut)
+    g.drawImage(image,x,y+cut-row,dw,row,-w/2,neck-.5,w,w+1)
+    g.restore()
+  }
+  rotate()
+  g.drawImage(image,x,y,dw,cut,-w/2,-h/2,w,cut*s)
+  g.restore()
 }
 export async function paint(canvas,p,time){
   const {width:w,height:h}=canvas,frame=surface(w,h)
