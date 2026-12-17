@@ -78,3 +78,12 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   .mask-stage{grid-area:1/1/5/2}
   .mask-editor .heading{grid-column:2}
 }
+
+.find-head,#panel [data-do^="autoPivot:"]{background:#283425;color:var(--accent);width:100%;margin-bottom:10px;min-height:40px}
+.mask-stage[inert]{opacity:.6}
+@media(max-height:500px) and (min-width:560px){
+  .mask-editor[open]{grid-template-rows:auto auto 1fr auto auto}
+  .mask-stage{grid-area:1/1/6/2}
+  .mask-editor .heading{padding-bottom:4px}
+  .mask-editor p{margin:2px 0;line-height:1.3}
+}
