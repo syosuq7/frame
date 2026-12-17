@@ -227,7 +227,15 @@ async function action(raw){
           remember();c.effects.unshift({type,bpm:120,phase:0,attack:8,angle:13,neck:58,pivot:40,scale:125,skew:0,zoom:5})
         }
       }else{remember();c.effects.push({type,amount:50})}
+      clearTimeout(notice);$('#toast').textContent=''
       tab='Effects';showMode('clip');$('#panel').scrollTop=0;break
+    }
+    case 'peak':{
+      const fx=c.effects[v],period=60/fx.bpm
+      const first=(fx.attack-fx.phase)/100*period-(fx.elapsed||0)
+      const peak=first-Math.floor(first/period)*period
+      const next=peak+Math.max(0,Math.ceil((t-c.start-peak)/period))*period
+      return seek(c.start+Math.min(next<c.duration?next:peak,c.duration-.001))
     }
     case 'removefx':remember();c.effects.splice(+v,1);break
     case 'font':return $('#font').click()
