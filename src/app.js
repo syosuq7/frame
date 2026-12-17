@@ -149,14 +149,14 @@ async function action(raw){
     case 'save':await save();return toast('Saved in this browser')
     case 'projects':{
       const data=await Promise.all((await keys()).filter(k=>String(k).startsWith('project:')).map(k=>get(k)))
-      return dialog('Projects',button('new','＋ Создать видео')+button('demo','Демопроект Highlands')+data.map(x=>button('open:'+x.p.id,x.p.name)).join(''))
+      return dialog('Проекты',button('new','＋ Создать видео')+button('demo','Демопроект Highlands')+data.map(x=>button('open:'+x.p.id,x.p.name)).join(''))
     }
     case 'demo':{
       await save();busy=true
       try{await open({p:await demo(addFile),t:2.4})}finally{busy=false}
       return
     }
-    case 'new':await save();return open({p:project('Untitled')})
+    case 'new':await save();return open({p:project('Без названия')})
     case 'open':await save();return open(await get('project:'+v))
     case 'close':return modal.close()
     case 'settings':case 'ratio':return settings()
@@ -193,7 +193,7 @@ async function action(raw){
   if(!c)return toast('Select a clip first.')
   const local=clamp(t-c.start,0,c.duration)
   switch(act){
-    case 'delete':return dialog('Удалить клип?', '<p>Исходный файл останется в медиатеке.</p>'+button('close','Отмена')+button('confirmDelete:'+c.id,'Удалить клип'))
+    case 'delete':return dialog('Удалить клип?', '<p>'+esc(c.text||p.assets.find(x=>x.id===c.asset)?.name||'Клип')+'</p>'+button('close','Отмена')+button('confirmDelete:'+c.id,'Удалить клип'))
     case 'copy':case 'cut':case 'confirmDelete':
       if(act==='confirmDelete'){
         if(v!==c.id)return
@@ -271,7 +271,7 @@ bindTracks(()=>({p,c,t}),select,seek,remember,refresh,preview)
 async function boot(){
   try{
     const previous=await get('project:'+await get('last'))
-    await open(previous||{p:project('Untitled')})
-  }catch(err){fail(err);await open({p:project('Untitled')})}
+    await open(previous||{p:project('Без названия')})
+  }catch(err){fail(err);await open({p:project('Без названия')})}
 }
 boot()
