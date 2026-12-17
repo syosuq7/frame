@@ -39,7 +39,7 @@ export function inspector(p,c,tab,time,save,refresh,preview){
       button('peak:'+i,'Показать пик движения','StepForward')+
       slider('bpm','Темп BPM',30,240)+slider('angle','Поворот °',-35,35)+slider('scale','Ширина %',75,160)+
       slider('skew','Скос °',-25,25)+slider('zoom','Зум %',0,35)+
-      group('Move','Точка поворота',slider('neck','Шея Y %',0,100)+slider('pivot','Ось X %',0,100)+'<p>Для PNG без фона. Укажите высоту шеи от верхнего края и ось от левого. Для целой картинки поставьте поворот 0°.</p>',false)+
+      group('Move','Точка поворота',button('autoPivot:'+i,'Найти голову','ScanFace')+slider('neck','Шея Y %',0,100)+slider('pivot','Ось X %',0,100)+'<p>Для PNG без фона. Укажите высоту шеи от верхнего края и ось от левого. Для целой картинки поставьте поворот 0°.</p>',false)+
       group('Timer','Ритм',slider('phase','Фаза %',0,99)+slider('attack','Атака %',1,90),false)
   }
   const fades=range('fadeIn','Fade in',0,c.duration,.01)+range('fadeOut','Fade out',0,c.duration,.01)
