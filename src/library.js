@@ -8,6 +8,7 @@ let category='Media',query='',sort=false
 export function shelf(p){
   $('#rail').innerHTML=Object.entries(categories).map(([name,img])=>'<button data-do="shelf:'+name+'" class="'+(category===name?'active':'')+'">'+icon(img,20)+name+'</button>').join('')
   $('#category').textContent=category
+  $('#rail').insertAdjacentHTML('beforeend',btn('edit','SlidersHorizontal','Edit',true))
   $('#import').style.display=['Text','Effects'].includes(category)?'none':''
   const el=$('#shelf')
   if(category==='Effects'){

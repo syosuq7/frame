@@ -145,7 +145,9 @@ async function action(raw){
     case 'close':return modal.close()
     case 'settings':case 'ratio':return settings()
     case 'export':pause();return openExport(p)
-    case 'sort':case 'shelf':return library(act,v,p)
+    case 'edit':$('main').classList.add('editing');return
+    case 'shelf':$('main').classList.remove('editing');return library(act,v,p)
+    case 'sort':return library(act,v,p)
     case 'tab':tab=v;return inspect()
     case 'import':return $('#files').click()
     case 'asset':return assetDialog(a)
@@ -207,6 +209,30 @@ $('#files').onchange=e=>{imports([...e.target.files]);e.target.value=''}
 $('#font').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;e.target.value=''
   const f={family:'Custom'+id().slice(0,8),id:id()};await set(f.id,file);await loadFont(f);remember();p.fonts.push(f);c.font=f.family;refresh()
+}
+$('#shelf').onpointerdown=e=>{
+  const thumb=e.target.closest('.thumb')
+  if(!thumb||e.pointerType!=='touch'||e.target.closest('button'))return
+  const asset=p.assets.find(a=>a.id===thumb.closest('.asset').dataset.asset)
+  thumb.setPointerCapture(e.pointerId)
+  let ghost
+  thumb.onpointermove=ev=>{
+    if(!ghost){
+      if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<8)return
+      ghost=document.createElement('div');ghost.className='dragging';ghost.textContent=asset.name
+      document.body.append(ghost)
+    }
+    ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px'
+  }
+  thumb.onlostpointercapture=()=>{ghost?.remove();thumb.onpointermove=null}
+  thumb.onpointerup=ev=>{
+    if(!ghost)return
+    thumb.onclick=click=>{click.stopPropagation();thumb.onclick=null}
+    setTimeout(()=>thumb.onclick=null,400)
+    const lane=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-lane]')
+    if(lane)try{add(asset,position(ev),lane.dataset.lane)}catch(err){fail(err)}
+    ghost.remove()
+  }
 }
 document.ondragover=e=>e.preventDefault()
 document.ondrop=e=>{

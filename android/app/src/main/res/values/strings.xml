@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FRAME</string>
+    <string name="title_activity_main">FRAME</string>
+    <string name="package_name">com.frame.videoeditor</string>
+    <string name="custom_url_scheme">com.frame.videoeditor</string>
+</resources>

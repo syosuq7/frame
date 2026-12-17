@@ -44,8 +44,41 @@ export function bindTracks(state,select,seek,save,refresh,preview){
     if(action==='in'||action==='out')scale(zoom*(action==='in'?1.4:1/1.4))
     if(action==='fit')scale((scroll.clientWidth-labels()-10)/(duration(state().p)||20))
   }
+  const fingers=new Map()
+  let pinch,finish
+  function span(){
+    const [a,b]=fingers.values()
+    return {distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:(a.clientX+b.clientX)/2-labels(),y:(a.clientY+b.clientY)/2}
+  }
+  area.onpointerup=area.onpointercancel=e=>{
+    if(!fingers.delete(e.pointerId))return
+    if(!fingers.size){
+      if(e.type==='pointerup'&&!pinch)finish?.()
+      pinch=finish=null
+    }
+  }
   area.onpointerdown=e=>{
     if(e.button!==0||e.target.closest('.track'))return
+    if(e.pointerType==='touch'){
+      fingers.set(e.pointerId,e);area.setPointerCapture(e.pointerId)
+      if(fingers.size>=2){
+        if(fingers.size===2){
+          const {distance,x,y}=span()
+          pinch={distance,zoom,time:(scroll.scrollLeft+x)/zoom,top:scroll.scrollTop+y}
+        }
+        return
+      }
+      if(!e.target.closest('.clip,.ruler')){
+        const left=scroll.scrollLeft
+        finish=()=>seek(position(e))
+        area.onpointermove=ev=>{
+          if(Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<5)return
+          finish=null;scroll.scrollLeft=left+e.clientX-ev.clientX
+        }
+        area.onlostpointercapture=()=>{area.onpointermove=null}
+        return
+      }
+    }
     const block=e.target.closest('.clip'),start=e.clientX,edge=e.target.closest('em')?.className
     const {p,t}=state(),c=p.clips.find(x=>x.id===block?.dataset.id)
     if(c)select(c);else seek(position(e))
@@ -69,6 +102,16 @@ export function bindTracks(state,select,seek,save,refresh,preview){
       }
       drawTracks(p,c,t);preview()
     }
-    area.onlostpointercapture=()=>{area.onpointermove=null;if(changed)refresh()}
+    area.onlostpointercapture=()=>{area.onpointermove=null;if(changed){changed=false;refresh()}}
   }
+  area.addEventListener('pointermove',e=>{
+    if(!fingers.has(e.pointerId))return
+    fingers.set(e.pointerId,e)
+    if(!pinch)return
+    e.stopImmediatePropagation()
+    if(fingers.size!==2)return
+    const {distance,x,y}=span()
+    scale(pinch.zoom*distance/pinch.distance)
+    scroll.scrollTo(pinch.time*zoom-x,pinch.top-y)
+  },true)
 }

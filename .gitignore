@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .amp/
+*.jks
+*.keystore
+android/key.properties

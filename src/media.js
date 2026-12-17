@@ -2,6 +2,30 @@ import {Input,BlobSource,ALL_FORMATS,CanvasSink,AudioBufferSink} from 'mediabunn
 import {audible,sourceTime,end,envelope} from './timeline.js'
 export const cache=new Map()
 const limit=512*1024*1024
+// Some WebViews can play a file through Android's media stack but not WebCodecs.
+async function playbackSink(file,origin){
+  const video=document.createElement('video'),url=URL.createObjectURL(file)
+  video.muted=true;video.playsInline=true
+  const wait=event=>new Promise((resolve,reject)=>{
+    video['on'+event]=resolve
+    video.onerror=()=>reject(Error('Unsupported video codec. Try H.264 or VP9.'))
+  })
+  try{
+    const ready=wait('loadeddata');video.src=url;await ready
+  }finally{URL.revokeObjectURL(url)}
+  video.width=video.videoWidth;video.height=video.videoHeight
+  let queue=Promise.resolve()
+  return {getCanvas(stamp){
+    queue=queue.then(async()=>{
+      const time=Math.min(video.duration,Math.max(0,stamp-origin))
+      if(time!==video.currentTime){
+        const ready=wait('seeked');video.currentTime=time;await ready
+      }
+      return {canvas:video}
+    })
+    return queue
+  }}
+}
 function waveform(buffer){
   return new Promise((resolve,reject)=>{
     const worker=new Worker(new URL('./wave.js',import.meta.url),{type:'module'})
@@ -27,25 +51,28 @@ export async function load(a,file){
     if(!(a.duration>0&&Number.isFinite(a.duration)))throw Error('Invalid duration')
     a.kind=video?'video':'audio'
     if(video){
-      if(!await video.canDecode())throw Error('Unsupported video codec. Try H.264 or VP9.')
-      item.sink=new CanvasSink(video,{poolSize:2})
+      item.sink=await video.canDecode()?new CanvasSink(video,{poolSize:2}):await playbackSink(file,item.origin)
       item.first=await video.getFirstTimestamp()
       image=(await item.sink.getCanvas(item.first))?.canvas
       if(!image)throw Error('Unable to read video frame')
     }
     if(audio){
-      if(!await audio.canDecode())throw Error('Unsupported audio codec. Try Opus or AAC.')
       const sampleRate=await audio.getSampleRate(), numberOfChannels=await audio.getNumberOfChannels()
       const length=Math.ceil(a.duration*sampleRate)
       const used=[...cache.values()].reduce((n,x)=>n+(x.audio?x.audio.length*x.audio.numberOfChannels*4:0),0)
       if(used+length*numberOfChannels*4>limit)throw Error('Decoded audio exceeds 512 MiB. Use shorter sources.')
-      const out=item.audio=new AudioBuffer({sampleRate,length,numberOfChannels})
-      for await(const {buffer,timestamp} of new AudioBufferSink(audio).buffers()){
-        const at=Math.round((timestamp-item.origin)*sampleRate)
-        if(at>=length)break
-        for(let i=0;i<numberOfChannels;i++)out.copyToChannel(buffer.getChannelData(i).subarray(Math.max(0,-at)),i,Math.max(0,at))
+      if(await audio.canDecode()){
+        const out=item.audio=new AudioBuffer({sampleRate,length,numberOfChannels})
+        for await(const {buffer,timestamp} of new AudioBufferSink(audio).buffers()){
+          const at=Math.round((timestamp-item.origin)*sampleRate)
+          if(at>=length)break
+          for(let i=0;i<numberOfChannels;i++)out.copyToChannel(buffer.getChannelData(i).subarray(Math.max(0,-at)),i,Math.max(0,at))
+        }
+      }else{
+        const ctx=new OfflineAudioContext(numberOfChannels,1,sampleRate)
+        item.audio=await ctx.decodeAudioData(await file.arrayBuffer())
       }
-      item.wave=await waveform(out)
+      item.wave=await waveform(item.audio)
     }
   }
   if(image){
