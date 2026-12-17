@@ -4,10 +4,11 @@ import {effects} from './paint.js'
 import {cache,soundtrack} from './media.js'
 import {clip,project,key} from './timeline.js'
 const categories={Media:'Folder',Audio:'Music',Text:'Type',Effects:'Sparkles',Overlays:'Layers'}
+const labels={Media:'Медиа',Audio:'Аудио',Text:'Текст',Effects:'Эффекты',Overlays:'Слои'}
 let category='Media',query='',sort=false
 export function shelf(p){
-  $('#rail').innerHTML=Object.entries(categories).map(([name,img])=>'<button data-do="shelf:'+name+'" class="'+(category===name?'active':'')+'">'+icon(img,20)+name+'</button>').join('')
-  $('#category').textContent=category
+  $('#rail').innerHTML=Object.entries(categories).map(([name,img])=>'<button data-do="shelf:'+name+'" class="'+(category===name?'active':'')+'">'+icon(img,20)+labels[name]+'</button>').join('')
+  $('#category').textContent=labels[category]
   $('#import').style.display=['Text','Effects'].includes(category)?'none':''
   const el=$('#shelf')
   if(category==='Effects'){
@@ -17,14 +18,14 @@ export function shelf(p){
     el.innerHTML=['Title','Subtitle','Typewriter','Lower third'].map(n=>btn('title:'+n,'Type',n,true).replace('class=""','class="tile"')).join('');return
   }
   const overlay=category==='Overlays'
-  el.innerHTML=(overlay?'<h3>Graphics</h3><div class="row wrap">'+['★','♥','➜','●','◆','✦','☀'].map(s=>btn('title:'+s,null,s,true)).join('')+'</div><p>Add images as picture-in-picture layers.</p>':'')+'<div class="row search">'+icon('Search')+'<input type="search" placeholder="Search media" value="'+esc(query)+'"></div><div id="assets"></div>'
+  el.innerHTML=(overlay?'<h3>Graphics</h3><div class="row wrap">'+['★','♥','➜','●','◆','✦','☀'].map(s=>btn('title:'+s,null,s,true)).join('')+'</div><p>Add images as picture-in-picture layers.</p>':'')+'<div class="row search">'+icon('Search')+'<input type="search" placeholder="Поиск" value="'+esc(query)+'"></div><div id="assets"></div>'
   function list(){
     let items=p.assets.filter(a=>a.name.toLowerCase().includes(query.toLowerCase())&&(category==='Media'||(overlay?a.kind==='image':!!cache.get(a.id)?.audio)))
     if(sort)items=items.toSorted((a,b)=>a.name.localeCompare(b.name))
-    $('#assets').innerHTML='<div class="row sub"><span>'+(category==='Media'?'All media':category)+' ('+items.length+')</span>'+btn('sort','ArrowDownAZ','Sort by name',false,sort)+'</div><div class="grid">'+items.map(a=>{
+    $('#assets').innerHTML='<div class="row sub"><span>'+(category==='Media'?'Все файлы':labels[category])+' ('+items.length+')</span>'+btn('sort','ArrowDownAZ','Sort by name',false,sort)+'</div><div class="grid">'+items.map(a=>{
       const item=cache.get(a.id),bg=item?.thumb||item?.wave
       return '<div draggable="true" class="asset" data-asset="'+a.id+'"><div class="thumb" data-do="asset:'+a.id+'" style="background-image:url('+bg+');'+(item?.thumb?'':'background-size:100% 65%;background-repeat:no-repeat')+'">'+btn('add:'+a.id,'Plus','Add at playhead')+'<small>'+timecode(a.duration).slice(0,5)+'</small></div><div class="row caption">'+icon(symbol[a.kind],13)+'<span class="truncate" title="'+esc(a.name)+'">'+esc(a.name)+'</span>'+btn('asset:'+a.id,'Ellipsis','Manage asset')+'</div></div>'
-    }).join('')+'</div>'+(!items.length?'<div class="empty">'+(query?'No matching assets':'Добавьте фото или видео через Import')+'</div>':'')
+    }).join('')+'</div>'+(!items.length?'<div class="empty">'+(query?'No matching assets':'Добавьте фото или видео через «Импорт»')+'</div>':'')
   }
   list();$('#shelf input').oninput=e=>{query=e.target.value;list()}
   el.ondragstart=e=>e.dataTransfer.setData('text/frame',e.target.closest('.asset').dataset.asset)
