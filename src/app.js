@@ -201,7 +201,7 @@ async function action(raw){
         if(!image)return toast('Не удалось открыть кадр')
         editMask(image,c.mask,mask=>{
           remember();c.mask=mask;refresh()
-        })
+        },icon)
       }finally{busy=false}
       return
     }
