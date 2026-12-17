@@ -8,7 +8,6 @@ let category='Media',query='',sort=false
 export function shelf(p){
   $('#rail').innerHTML=Object.entries(categories).map(([name,img])=>'<button data-do="shelf:'+name+'" class="'+(category===name?'active':'')+'">'+icon(img,20)+name+'</button>').join('')
   $('#category').textContent=category
-  $('#rail').insertAdjacentHTML('beforeend',btn('edit','SlidersHorizontal','Edit',true))
   $('#import').style.display=['Text','Effects'].includes(category)?'none':''
   const el=$('#shelf')
   if(category==='Effects'){
@@ -25,7 +24,7 @@ export function shelf(p){
     $('#assets').innerHTML='<div class="row sub"><span>'+(category==='Media'?'All media':category)+' ('+items.length+')</span>'+btn('sort','ArrowDownAZ','Sort by name',false,sort)+'</div><div class="grid">'+items.map(a=>{
       const item=cache.get(a.id),bg=item?.thumb||item?.wave
       return '<div draggable="true" class="asset" data-asset="'+a.id+'"><div class="thumb" data-do="asset:'+a.id+'" style="background-image:url('+bg+');'+(item?.thumb?'':'background-size:100% 65%;background-repeat:no-repeat')+'">'+btn('add:'+a.id,'Plus','Add at playhead')+'<small>'+timecode(a.duration).slice(0,5)+'</small></div><div class="row caption">'+icon(symbol[a.kind],13)+'<span class="truncate" title="'+esc(a.name)+'">'+esc(a.name)+'</span>'+btn('asset:'+a.id,'Ellipsis','Manage asset')+'</div></div>'
-    }).join('')+'</div>'+(!items.length?'<div class="empty">'+(query?'No matching assets':'Drop media here or click Import')+'</div>':'')
+    }).join('')+'</div>'+(!items.length?'<div class="empty">'+(query?'No matching assets':'Добавьте фото или видео через Import')+'</div>':'')
   }
   list();$('#shelf input').oninput=e=>{query=e.target.value;list()}
   el.ondragstart=e=>e.dataTransfer.setData('text/frame',e.target.closest('.asset').dataset.asset)
