@@ -1,4 +1,4 @@
-import {get,set,keys,del} from 'idb-keyval'
+import {get,set,keys} from 'idb-keyval'
 import {project,track,id,clamp,clip,duration,end,sourceTime,split,key,pose} from './timeline.js'
 import {cache,load,mix} from './media.js'
 import {paint,colors,effects} from './paint.js'
@@ -47,15 +47,15 @@ function update(){
   $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length
   t=clamp(t,0,duration(p));drawTracks(p,c,t);inspect();preview()
 }
-function refresh(){update();shelf(p);autosave()}
+function refresh(){update();shelf(p);save()}
 function select(x){pause();c=x;tab='';if(t<x.start||t>=end(x))t=x.start;update()}
-function seek(time){pause();t=clamp(time,0,duration(p));clock(t);preview();inspect()}
+function seek(time){pause();t=clamp(time,0,duration(p));clock(t);preview();inspect();autosave()}
 function pause(){
   if(started==null)return
-  stopNodes();started=null;$('#play').innerHTML=icon('Play');inspect();autosave()
+  stopNodes();started=null;$('#play').innerHTML=icon('Play');autosave()
 }
 async function play(){
-  if(started!=null)return pause()
+  if(started!=null){pause();inspect();return}
   if(!duration(p))return toast('Add media to the timeline first.')
   if(!audio){audio=new AudioContext();bus=audio.createGain();bus.connect(audio.destination)}
   await audio.resume();bus.gain.value=muted?0:1
@@ -67,7 +67,7 @@ async function play(){
     if(started==null)return
     t=clamp(audio.currentTime-started,0,duration(p));clock(t);preview()
     const r=$('#head').getBoundingClientRect();if(r.left>innerWidth-15||r.left<120)$('#scroll').scrollLeft+=r.left-180
-    if(t>=duration(p))pause();else requestAnimationFrame(tick)
+    if(t>=duration(p)){pause();inspect()}else requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
 }
@@ -180,9 +180,9 @@ async function action(raw){
       const next=p.clips.filter(x=>x.lane===c.lane&&x.start>c.start).sort((a,b)=>a.start-b.start)[0]
       if(!next)return toast('Add a following clip on this track.')
       const seconds=+prompt('Crossfade seconds',1);if(!(seconds>0&&seconds<Math.min(c.duration,next.duration)))return toast('Use less than both clip lengths.')
-      remember();next.start=end(c)-seconds;next.fadeIn=seconds;c.fadeOut=c.kind==='audio'?seconds:0;p.clips.splice(p.clips.indexOf(next),1);p.clips.push(next);break
+      remember();next.start=end(c)-seconds;next.fadeIn=seconds;c.fadeOut=c.kind==='audio'?seconds:0;c.audioFadeOut=seconds;p.clips.splice(p.clips.indexOf(next),1);p.clips.push(next);break
     }
-    case 'freeze':remember();c.freeze=sourceTime(c,local);break
+    case 'freeze':if(t<c.start||t>=end(c))return toast('Move the playhead inside the clip.');remember();c.freeze=sourceTime(c,local);break
     case 'detach':if(!cache.get(c.asset).audio||c.silent||c.freeze!=null)return toast('No active audio to separate.');remember();p.clips.push({...structuredClone(c),kind:'audio',id:id(),lane:p.tracks.find(l=>l.kind==='audio').id});c.silent=true;break
     case 'flipX':case 'flipY':remember();c[act]=!c[act];break
     case 'key':remember();key(c,local,pose(c,local));break
