@@ -12,7 +12,7 @@ export function inspector(p,c,tab,time,save,refresh,preview){
   const names=audio?['Audio','Clip']:[text?'Text':'Video','Color','Effects','Clip']
   if(!names.includes(tab))tab=names[0]
   tabs.innerHTML=names.map(n=>btn('tab:'+n,null,n,true,tab===n)).join('')
-  if(!c){panel.innerHTML='<div class="empty">Select a clip on the timeline to edit its properties.</div>';return}
+  if(!c){panel.innerHTML='<div class="empty">Выберите клип в разделе «Монтаж», чтобы изменить его настройки.</div>';return}
   const t=clamp(time-c.start,0,c.duration),at=pose(c,t)
   const get=k=>k.startsWith('fx')?c.effects[+k.slice(2)].amount:transforms.includes(k)?at[k]:c[k]??0
   const control=(k,label,html)=>'<label><span>'+esc(label)+'</span>'+html.replaceAll('@field','data-key="'+k+'"')+'</label>'
