@@ -26,12 +26,12 @@ export function editMask(image,mask,apply,icon){
   const modal=document.createElement('dialog')
   modal.className='mask-editor'
   modal.innerHTML='<div class="row heading"><h2>Векторная вырезка</h2><button title="Отмена">'+icon('X')+'</button></div>'+
-    '<div class="mask-stage"><canvas></canvas></div><p></p><div class="row mask-tools">'+
+    '<button class="find-head">'+icon('ScanFace')+'Найти голову</button><div class="mask-stage"><canvas></canvas></div><p></p><div class="row mask-tools">'+
     '<button title="Отменить шаг">'+icon('Undo2')+'</button><button title="Удалить точку">'+icon('Trash2')+'</button>'+
     '<button>Инверсия</button><button>Сброс</button></div><button class="wide primary">Применить</button>'
   document.body.append(modal)
   const canvas=modal.querySelector('canvas'),g=canvas.getContext('2d'),stage=canvas.parentElement
-  const [cancel,undo,remove,invert,reset,done]=modal.querySelectorAll('button')
+  const [cancel,find,undo,remove,invert,reset,done]=modal.querySelectorAll('button')
   const history=[]
   let draft=structuredClone(mask||{points:[],inverse:false}),selected=-1,drag
   const observer=new ResizeObserver(resize)
@@ -77,6 +77,24 @@ export function editMask(image,mask,apply,icon){
     done.textContent=mask&&!n?'Снять вырезку':'Применить'
   }
   function save(){history.push(structuredClone(draft));if(history.length>60)history.shift()}
+  find.onclick=async()=>{
+    const message=modal.querySelector('p')
+    const original=find.innerHTML
+    find.textContent='Ищу голову…';find.disabled=true
+    stage.inert=true;done.disabled=true;undo.parentElement.inert=true
+    let error
+    try{
+      const {findHead}=await import('./head.js')
+      const head=await findHead(image)
+      if(!modal.open)return
+      if(head){save();draft={points:head.points,inverse:false};selected=-1}
+      else error='Голова не найдена. Попробуйте другой кадр или обведите вручную.'
+    }catch(err){console.error(err);error='Поиск недоступен. Можно обвести голову вручную.'}
+    finally{
+      find.innerHTML=original;find.disabled=false;stage.inert=false;undo.parentElement.inert=false
+      draw();if(error)message.textContent=error
+    }
+  }
   undo.onclick=()=>{draft=history.pop();selected=-1;draw()}
   reset.onclick=()=>{save();draft={points:[],inverse:false};selected=-1;draw()}
   remove.onclick=()=>{
