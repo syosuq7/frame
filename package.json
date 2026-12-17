@@ -1,0 +1,19 @@
+{
+  "name": "frame-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.8",
+    "@mediabunny/aac-encoder": "1.66.8",
+    "idb-keyval": "6.3.0",
+    "lucide": "1.94.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
+  }
+}
