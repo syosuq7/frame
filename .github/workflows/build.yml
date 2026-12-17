@@ -22,7 +22,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
-      - run: bash android/gradlew -p android :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Build Android APKs
+        run: |
+          set -o pipefail
+          if ! bash android/gradlew -p android -Dorg.gradle.jvmargs=-Xmx3g :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee gradle.log; then
+            sed -n '/^* What went wrong:/,/^* Try:/p' gradle.log | head -12 | sed 's/^/::error::/'
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: FRAME-debug
