@@ -1,7 +1,7 @@
 import {cache} from './media.js'
-import {end,sourceTime,pose,envelope} from './timeline.js'
+import {end,sourceTime,pose,envelope,tweenPulse} from './timeline.js'
 export const colors=['Brightness','Contrast','Saturation','Exposure','Temperature','Tint','Highlights','Shadows']
-export const effects=['Cinematic','Vintage','Monochrome','VHS','Glitch','RGB split','Motion blur','Gaussian blur','Sharpen','Denoise','Film grain','Chromatic aberration','Light leak','Vignette','Pixelate','Low resolution','Compression','Digital noise','Color shift']
+export const effects=['Tweenslop','Cinematic','Vintage','Monochrome','VHS','Glitch','RGB split','Motion blur','Gaussian blur','Sharpen','Denoise','Film grain','Chromatic aberration','Light leak','Vignette','Pixelate','Low resolution','Compression','Digital noise','Color shift']
 const surface=(w,h)=>new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:true})
 let worker
 const pending=new Set()
@@ -39,8 +39,28 @@ function title(g,c,t,w,h){
     g.fillStyle=c.color;g.fillText(s,x,y)
   })
 }
+function tweenImage(g,image,x,y,dw,dh,s,fx,pulse){
+  const w=dw*s,h=dh*s,stretch=1+(fx.scale-100)*pulse/100
+  // Anchor the squash at the feet and keep the area constant.
+  g.translate(0,h/2)
+  g.transform(stretch,0,Math.tan(fx.skew*pulse*Math.PI/180),1/stretch,0,0)
+  g.translate(0,-h/2)
+  const cut=dh*fx.neck/100,neck=(cut-dh/2)*s,pivot=w*(fx.pivot/100-.5)
+  if(!fx.angle||!pulse||!cut){
+    g.drawImage(image,x,y,dw,dh,-w/2,-h/2,w,h);return
+  }
+  g.save()
+  g.translate(pivot,neck);g.rotate(fx.angle*pulse*Math.PI/180);g.translate(-pivot,-neck)
+  // Extend the neck behind the stationary torso to cover the rotation gap.
+  const overlap=Math.min(dh-cut,Math.abs(Math.tan(fx.angle*pulse*Math.PI/180))*dw)
+  if(overlap)g.drawImage(image,x,y+cut- Math.min(cut,1),dw,Math.min(cut,1),-w/2,neck-.5,w,overlap*s+1)
+  g.drawImage(image,x,y,dw,cut,-w/2,-h/2,w,cut*s)
+  g.restore()
+  if(cut<dh)g.drawImage(image,x,y+cut,dw,dh-cut,-w/2,neck,w,(dh-cut)*s)
+}
 export async function paint(canvas,p,time){
   const {width:w,height:h}=canvas,frame=surface(w,h)
+  let zoom=1
   frame.fillRect(0,0,w,h)
   for(const lane of [...p.tracks].reverse()){
     if(lane.hidden||lane.kind==='audio')continue
@@ -58,14 +78,19 @@ export async function paint(canvas,p,time){
       else if(image){
         const iw=image.width,ih=image.height,s=(c.fill?Math.max:Math.min)(w/iw,h/ih)
         const x=iw*c.cropX/100,y=ih*c.cropY/100,dw=iw-2*x,dh=ih-2*y
-        g.drawImage(image,x,y,dw,dh,-dw*s/2,-dh*s/2,dw*s,dh*s)
+        const fx=c.effects.find(f=>f.type==='Tweenslop')
+        if(fx){
+          const pulse=tweenPulse(fx,t)
+          zoom=Math.max(zoom,1+fx.zoom*pulse/100)
+          tweenImage(g,image,x,y,dw,dh,s,fx,pulse)
+        }else g.drawImage(image,x,y,dw,dh,-dw*s/2,-dh*s/2,dw*s,dh*s)
       }
       g.restore()
-      const stack=colors.filter(k=>c[k]).map(type=>({type,amount:c[type]})).concat(c.effects)
+      const stack=colors.filter(k=>c[k]).map(type=>({type,amount:c[type]})).concat(c.effects.filter(f=>f.type!=='Tweenslop'))
       const layer=stack.length?await filtered(g.canvas,stack,t):g.canvas
       frame.globalAlpha=a.opacity/100*envelope(c,t);frame.globalCompositeOperation=c.blend
       frame.drawImage(layer,0,0);layer.close?.()
     }
   }
-  canvas.getContext('2d').drawImage(frame.canvas,0,0)
+  canvas.getContext('2d').drawImage(frame.canvas,w*(1-zoom)/2,h*(1-zoom)/2,w*zoom,h*zoom)
 }
