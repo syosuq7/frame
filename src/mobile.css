@@ -18,11 +18,14 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   #panel summary{min-height:30px}
 }
 @media(max-width:960px),(max-height:560px){
-  :root{--labels:132px}
+  :root{--labels:144px}
   body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:46px clamp(160px,38dvh,420px) auto minmax(0,1fr) 58px;overflow:hidden;overscroll-behavior:none}
   header{height:auto;padding:0 6px;gap:2px}
-  header i,#status,#projects svg:last-child{display:none}
-  #export{margin:0;padding:8px}
+  header i,#status,#projects b:last-child,header strong,#save{display:none}
+  #projects{gap:4px;padding:4px}
+  #new{gap:3px;color:var(--accent);padding:4px}
+  #export{margin:0;padding:7px;gap:4px}
+  #modal p{overflow-wrap:anywhere;max-height:25dvh;overflow:auto}
   main{display:contents}
   #viewer{grid-area:2/1}
   #viewer>.row,#transport{height:38px;padding-inline:10px}
@@ -37,7 +40,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   aside,article,footer{grid-area:4/1;height:auto}
   body:not([data-mode=media]) :is(#rail,aside),body:not([data-mode=clip]) article,body:not([data-mode=timeline]) footer{display:none}
   aside .heading{padding:8px 10px}
-  #shelf .search{position:absolute;top:8px;left:26%;width:43%}
+  #shelf .search{position:absolute;top:8px;left:27%;width:40%}
   aside{position:relative}
   .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   .sub{margin:0 0 4px}
@@ -47,7 +50,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   #tools{padding:4px;gap:0;justify-content:space-evenly}
   #tools input,#tools i,#tools .space{display:none}
   #tools button{padding:0;width:11%;min-width:0;height:42px}
-  #tools [data-do=delete]{order:1}
+  #tools [data-do=delete]{order:1;border-left:1px solid #45464d;border-radius:0}
   .track>svg{display:none}
   #toast:not(:empty){bottom:66px;width:max-content;max-width:90vw;pointer-events:none}
 }
@@ -60,4 +63,4 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   #modes{grid-area:4/2}
   #viewer>.row{display:none}
 }
-@media(max-width:380px){#export svg{display:none}#modes button{gap:4px;padding:4px}}
+@media(max-width:380px){#export svg,#projects b{display:none}#modes button{gap:4px;padding:4px}}
