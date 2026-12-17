@@ -51,10 +51,9 @@ function tweenImage(g,image,x,y,dw,dh,s,fx,pulse){
   }
   g.save()
   g.translate(pivot,neck);g.rotate(fx.angle*pulse*Math.PI/180);g.translate(-pivot,-neck)
-  // Extend the neck behind the stationary torso to cover the rotation gap.
+  // Keep a small overlap behind the torso when the head turns.
   const overlap=Math.min(dh-cut,Math.abs(Math.tan(fx.angle*pulse*Math.PI/180))*dw)
-  if(overlap)g.drawImage(image,x,y+cut- Math.min(cut,1),dw,Math.min(cut,1),-w/2,neck-.5,w,overlap*s+1)
-  g.drawImage(image,x,y,dw,cut,-w/2,-h/2,w,cut*s)
+  g.drawImage(image,x,y,dw,cut+overlap,-w/2,-h/2,w,(cut+overlap)*s)
   g.restore()
   if(cut<dh)g.drawImage(image,x,y+cut,dw,dh-cut,-w/2,neck,w,(dh-cut)*s)
 }
