@@ -11,6 +11,12 @@ export function clip(a,lane,start){
     x:0,y:0,scale:100,rotation:0,opacity:100,cropX:0,cropY:0,blend:'source-over',
     volume:100,bass:0,treble:0,fadeIn:0,fadeOut:0,keys:[],effects:[]}
 }
+export function tweenPulse(fx,t){
+  const beats=(t+(fx.elapsed||0))*fx.bpm/60+fx.phase/100
+  const phase=beats-Math.floor(beats),peak=fx.attack/100
+  const x=phase<peak?phase/peak:(1-phase)/(1-peak)
+  return x*x*(3-2*x)
+}
 export const end = c => c.start+c.duration
 export const duration = p => Math.max(0,...p.clips.map(end))
 export const sourceTime = (c,t) => c.freeze ?? c.offset+(c.reverse?c.duration-t:t)*c.speed
@@ -30,6 +36,7 @@ export function key(c,t,values){
 }
 export function trim(c,left,right){
   const result=structuredClone(c)
+  for(const fx of result.effects)if(fx.type==='Tweenslop')fx.elapsed=(fx.elapsed||0)+left
   result.start+=left
   result.duration=right-left
   if(!c.freeze)result.offset=Math.max(0,c.offset+(c.reverse?c.duration-right:left)*c.speed)
