@@ -1,7 +1,8 @@
+import {editMask} from './mask.js'
 import {get,set,keys} from 'idb-keyval'
 import {project,track,id,clamp,clip,duration,end,sourceTime,split,key,pose} from './timeline.js'
 import {cache,load,mix} from './media.js'
-import {paint,colors,effects} from './paint.js'
+import {paint,colors,effects,sourceFrame} from './paint.js'
 import {openExport} from './export.js'
 import {$,esc,icon,btn,inspector} from './ui.js'
 import {bindTracks,clock,drawTracks,position} from './tracks.js'
@@ -193,6 +194,17 @@ async function action(raw){
   if(!c)return toast('Select a clip first.')
   const local=clamp(t-c.start,0,c.duration)
   switch(act){
+    case 'mask':{
+      pause();busy=true
+      try{
+        const image=await sourceFrame(c,Math.min(local,c.duration-.001))
+        if(!image)return toast('Не удалось открыть кадр')
+        editMask(image,c.mask,mask=>{
+          remember();c.mask=mask;refresh()
+        })
+      }finally{busy=false}
+      return
+    }
     case 'delete':return dialog('Удалить клип?', '<p>'+esc(c.text||p.assets.find(x=>x.id===c.asset)?.name||'Клип')+'</p>'+button('close','Отмена')+button('confirmDelete:'+c.id,'Удалить клип'))
     case 'copy':case 'cut':case 'confirmDelete':
       if(act==='confirmDelete'){
