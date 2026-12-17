@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {project,clip,split,trim,key,pose,sourceTime,end,audible,envelope,duration} from './timeline.js'
+import {project,clip,split,trim,key,pose,sourceTime,end,audible,envelope,duration,tweenPulse} from './timeline.js'
 
 function sample(){
   const p=project('Cut')
@@ -49,4 +49,18 @@ test('solo, mute, separation and fades affect the mix',()=>{
   p.tracks[1].mute=false;c.silent=true;assert.equal(audible(p,c),false)
   c.fadeIn=2;c.fadeOut=1
   assert.equal(envelope(c,.5),.25);assert.equal(envelope(c,5.5),.5)
+})
+
+
+test('Tweenslop peaks then eases back on each beat, including across cuts',()=>{
+  const {c}=sample()
+  const fx={type:'Tweenslop',bpm:120,phase:0,attack:10}
+  c.effects.push(fx)
+  assert.equal(tweenPulse(fx,0),0)
+  assert.equal(tweenPulse(fx,.05),1)
+  assert.ok(Math.abs(tweenPulse(fx,.275)-.5)<1e-9)
+  assert.equal(tweenPulse(fx,.5),0)
+  const [,right]=split(c,c.start+.25)
+  assert.ok(Math.abs(tweenPulse(right.effects[0],.025)-.5)<1e-9)
+  assert.equal(tweenPulse({...fx,phase:10},0),1)
 })
