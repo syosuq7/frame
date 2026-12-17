@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FRAME • Video editor</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><strong><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M1 2h23l-4 5H1zm0 8h16l-4 5H1zm0 8h9l-4 5H1z"/></svg>FRAME</strong><i></i><button id="projects" title="Projects"><b data-icon="FolderOpen"></b><span id="name">Opening…</span><b data-icon="ChevronDown"></b></button><i></i><button id="undo" title="Undo · Ctrl Z" data-icon="Undo2"></button><button id="redo" title="Redo · Ctrl Shift Z" data-icon="Redo2"></button><div class="space"></div><button id="save" title="Save project · Ctrl S"><b data-icon="CloudCheck"></b><span id="status">Save</span></button><button id="settings" title="Project settings" data-icon="Settings2"></button><button id="export" class="primary"><b data-icon="Upload"></b>Export</button></header>
+<main>
+<nav id="rail"></nav>
+<aside><div class="row heading"><h2 id="category">Media</h2><button id="import" class="primary"><b data-icon="Plus"></b>Import</button></div><div id="shelf"></div></aside>
+<section id="viewer"><div class="row"><h2>Preview</h2><div class="space"></div><button id="ratio"></button><button id="full" title="Fullscreen" data-icon="Maximize"></button></div>
+<div id="stage"><canvas id="monitor" width="960" height="540"></canvas></div>
+<div id="transport"><time><span id="now"></span> / <span id="total"></span></time><div class="row"><button id="prev" title="Previous frame" data-icon="StepBack"></button><button id="play" title="Play / pause · Space" data-icon="Play"></button><button id="next" title="Next frame" data-icon="StepForward"></button></div><button id="sound" title="Toggle monitor audio" data-icon="Volume2"></button></div></section>
+<article><div id="tabs" class="row"></div><div id="panel"></div></article>
+</main>
+<footer><div class="row" id="tools"></div><div id="scroll"><div id="tracks"></div></div></footer>
+<input hidden type="file" id="files" multiple accept="image/*,video/*,audio/*,.mov,.mkv,.aac"><input hidden type="file" id="font" accept=".ttf,.otf,.woff,.woff2">
+<dialog id="modal"></dialog>
+<dialog id="render"><form id="output"><div class="row heading"><h2>Export video</h2><button type="button" id="close" title="Close" data-icon="X"></button></div>
+<label>File name<input name="filename" required></label><div class="pair">
+<label>Format<select name="format"><option>MP4</option><option>WebM</option><option>MOV</option></select></label>
+<label>Resolution<select name="size"></select></label><label>Frame rate<select name="fps"></select></label><label>Video codec<select name="video"></select></label><label>Quality<select name="quality"><option>Low</option><option>Medium</option><option selected>High</option><option>Custom</option></select></label><label>Video kbps<input type="number" name="rate" min="50" max="300000" required></label>
+<label>Audio codec<select name="audio"></select></label><label>Audio kbps<select name="kbps"><option>96</option><option>128</option><option selected>192</option><option>256</option></select></label></div><label>Destination<select name="destination"><option>Browser downloads</option></select></label><p id="estimate"></p><button class="primary wide">Start export</button></form>
+<div id="progress" hidden><h2>Rendering video</h2><progress max="1"></progress><p></p><button id="cancel">Cancel export</button></div></dialog>
+<div id="toast" role="status"></div><script type="module" src="/app.js"></script></body></html>
