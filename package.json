@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node prepare-vision.js",
+    "prebuild": "node prepare-vision.js",
     "dev": "vite",
     "build": "vite build",
     "test": "node --test"
