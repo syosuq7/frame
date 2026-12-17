@@ -64,3 +64,17 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   #viewer>.row{display:none}
 }
 @media(max-width:380px){#export svg,#projects b{display:none}#modes button{gap:4px;padding:4px}}
+
+#panel [data-do=mask]{width:100%;margin:10px 0 0;background:#283425;color:var(--accent);min-height:42px}
+.mask-editor[open]{display:flex;flex-direction:column;width:min(94vw,760px);height:92dvh;padding:14px;overflow:hidden}
+.mask-stage{flex:1;min-height:0;display:grid;grid-template:100% / 100%;place-items:center;background:#101115;border-radius:8px}
+.mask-stage canvas{touch-action:none;cursor:crosshair;background:repeating-conic-gradient(#31323a 0 25%,#24252b 0 50%) 0/24px 24px}
+.mask-editor p{margin:9px 0;min-height:40px}
+.mask-tools{justify-content:space-between;gap:3px}
+.mask-editor button{min-width:40px;min-height:42px}
+.mask-editor .active{color:var(--accent)}
+@media(max-height:500px) and (min-width:560px){
+  .mask-editor[open]{display:grid;grid-template-columns:1fr 235px;grid-template-rows:auto 1fr auto auto;column-gap:12px}
+  .mask-stage{grid-area:1/1/5/2}
+  .mask-editor .heading{grid-column:2}
+}
