@@ -1,5 +1,4 @@
 import {clamp} from './timeline.js'
-import {icon} from './ui.js'
 
 // Store the bend as the offset of the curve midpoint from its chord.
 function pathFor(points,w,h){
@@ -12,15 +11,18 @@ function pathFor(points,w,h){
   path.closePath()
   return path
 }
+export function clipMask(g,mask,w,h){
+  const path=pathFor(mask.points,w,h)
+  if(mask.inverse)path.rect(0,0,w,h)
+  g.clip(path,'evenodd')
+}
 export function cutout(image,mask){
   const {width:w,height:h}=image
   const canvas=new OffscreenCanvas(w,h),g=canvas.getContext('2d')
-  const path=pathFor(mask.points,w,h)
-  if(mask.inverse)path.rect(0,0,w,h)
-  g.clip(path,'evenodd');g.drawImage(image,0,0,w,h)
+  clipMask(g,mask,w,h);g.drawImage(image,0,0,w,h)
   return canvas
 }
-export function editMask(image,mask,apply){
+export function editMask(image,mask,apply,icon){
   const modal=document.createElement('dialog')
   modal.className='mask-editor'
   modal.innerHTML='<div class="row heading"><h2>Векторная вырезка</h2><button title="Отмена">'+icon('X')+'</button></div>'+
@@ -37,6 +39,7 @@ export function editMask(image,mask,apply){
   cancel.onclick=()=>modal.close()
   modal.showModal();observer.observe(stage)
   function resize(){
+    if(!stage.clientHeight||!stage.clientWidth)return
     const scale=Math.min(stage.clientWidth/image.width,stage.clientHeight/image.height)
     canvas.width=Math.round(image.width*scale*2);canvas.height=Math.round(image.height*scale*2)
     canvas.style.width=canvas.width/2+'px';canvas.style.height=canvas.height/2+'px'
@@ -98,16 +101,16 @@ export function editMask(image,mask,apply){
     hit(p,false);if(p.length>=3)hit(handles(),true)
     const added=index<0
     if(added){save();index=p.push({x,y,dx:0,dy:0})-1}
-    selected=bend?-1:index;drag={index,bend,saved:added}
+    selected=bend?-1:index;drag={index,bend,saved:added,pointer:e.pointerId}
     canvas.setPointerCapture(e.pointerId);draw()
   }
   canvas.onpointermove=e=>{
-    if(!drag||!e.isPrimary)return
+    if(!drag||drag.pointer!==e.pointerId)return
     if(!drag.saved){save();drag.saved=true}
     const {x,y}=position(e),p=draft.points,a=p[drag.index],b=p[(drag.index+1)%p.length]
     if(drag.bend){a.dx=x-(a.x+b.x)/2;a.dy=y-(a.y+b.y)/2}
     else{a.x=x;a.y=y}
     draw()
   }
-  canvas.onlostpointercapture=()=>{drag=null}
+  canvas.onlostpointercapture=e=>{if(drag?.pointer===e.pointerId)drag=null}
 }
