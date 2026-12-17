@@ -218,7 +218,17 @@ async function action(raw){
     case 'delkey':remember();c.keys.splice(v,1);break
     case 'reset':remember();Object.assign(c,{scale:100,x:0,y:0,rotation:0,keys:[],opacity:100,flipX:false,flipY:false});break
     case 'resetColor':remember();colors.forEach(k=>delete c[k]);break
-    case 'fx':if(c.kind==='audio')return toast('Select a visual clip.');remember();c.effects.push({type:effects[v],amount:50});tab='Effects';showMode('clip');break
+    case 'fx':{
+      if(c.kind==='audio')return toast('Выберите визуальный клип')
+      const type=effects[v]
+      if(type==='Tweenslop'){
+        if(c.kind==='text')return toast('Для Tweenslop выберите фото или видео')
+        if(!c.effects.some(f=>f.type===type)){
+          remember();c.effects.unshift({type,bpm:120,phase:0,attack:8,angle:13,neck:58,pivot:40,scale:125,skew:0,zoom:5})
+        }
+      }else{remember();c.effects.push({type,amount:50})}
+      tab='Effects';showMode('clip');$('#panel').scrollTop=0;break
+    }
     case 'removefx':remember();c.effects.splice(+v,1);break
     case 'font':return $('#font').click()
     default:return
